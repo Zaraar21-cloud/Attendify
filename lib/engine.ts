@@ -30,14 +30,12 @@ export function classesNeededForTarget(
 ): number {
   if (total <= 0) return 0;
 
-  const currentPercent = calcPercentage(attended, total);
-  if (currentPercent >= targetPercent) return 0;
-
-  if (targetPercent >= 100) return -1; // mathematically impossible
-
-  const target = targetPercent / 100;
-  const needed = Math.ceil((target * total - attended) / (1 - target));
-  return Math.max(0, needed);
+  // Work in basis points. Dividing by 0.2 can round a whole class up.
+  const goal = Math.round(targetPercent * 100);
+  const shortfall = goal * total - 10000 * attended;
+  if (shortfall <= 0) return 0;
+  if (goal >= 10000) return -1;
+  return Math.ceil(shortfall / (10000 - goal));
 }
 
 // ─── Bunk Buffer ─────────────────────────────────────────────────────────────
@@ -56,9 +54,8 @@ export function bunkBuffer(
   if (targetPercent <= 0) return Infinity;
   if (total <= 0) return 0;
 
-  const target = targetPercent / 100;
-  const maxSkips = Math.floor((attended - target * total) / target);
-  return Math.max(0, maxSkips);
+  const goal = Math.round(targetPercent * 100);
+  return Math.max(0, Math.floor((10000 * attended - goal * total) / goal));
 }
 
 // ─── Average Classes Per Day ─────────────────────────────────────────────────
@@ -111,8 +108,7 @@ export function calculateAll(
   timetable: Timetable
 ): CalculationResult {
   const { attendedCount, totalCount, targetPercentage } = stats;
-  const currentPercent = calcPercentage(attendedCount, totalCount);
-  const isAboveTarget = currentPercent >= targetPercentage;
+  const isAboveTarget = totalCount > 0 && 10000 * attendedCount >= Math.round(targetPercentage * 100) * totalCount;
 
   const requiredClasses = classesNeededForTarget(
     attendedCount,

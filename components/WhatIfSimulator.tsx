@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useAttendify } from "@/lib/context";
-import { type Weekday, WEEKDAYS } from "@/lib/types";
+import { type Weekday } from "@/lib/types";
 import {
   simulateClassChanges,
   classesNeededForTarget,
@@ -42,6 +42,7 @@ export default function WhatIfSimulator() {
 
   useEffect(() => {
     const fetchHolidays = async () => {
+      if (!supabase) return;
       const { data, error } = await supabase.from("holidays").select("date, name");
       if (!error && data) {
         const holidayMap: Record<string, string> = {};
@@ -354,7 +355,7 @@ export default function WhatIfSimulator() {
         </div>
 
         <p className="font-mono text-xs text-brutal-black/50 mb-5">
-          Simulate your attendance! Use the floating brush to paint the calendar, or use 'Select' to customize individual classes for a day.
+          Simulate your attendance! Use the floating brush to paint the calendar, or use “Select” to customize individual classes for a day.
         </p>
 
         {/* 2-Column Layout */}
@@ -466,7 +467,7 @@ export default function WhatIfSimulator() {
             {!selectedDay ? (
                <div className="rounded-md border-[2px] border-dashed border-brutal-black/20 py-8 text-center bg-cream/30 flex-1 flex items-center justify-center min-h-[200px]">
                   <p className="font-mono text-xs text-brutal-black/40 px-4">
-                    Use the 'Select' brush and tap a day in the calendar to customize its classes.
+                    Use the “Select” brush and tap a day in the calendar to customize its classes.
                   </p>
                </div>
             ) : (
@@ -497,7 +498,7 @@ export default function WhatIfSimulator() {
                         </div>
 
                         <div className="flex flex-col gap-2">
-                            {getClassesForDay(selectedDay).map((slot, idx) => {
+                            {getClassesForDay(selectedDay).map((slot) => {
                                 const mode = (monthDayClassSelections[selectedDay] || {})[slot.id] || "neutral";
                                 
                                 return (
@@ -585,7 +586,7 @@ export default function WhatIfSimulator() {
                                 {finalSimulation.isRequiredOnly ? 'Classes' : 'Extra Classes'}
                             </p>
                             <p className="font-heading text-3xl font-extrabold text-brutal-black">
-                                {finalSimulation.isRequiredOnly ? '+' + (finalSimulation as any).attendedClasses : finalSimulation.extraClassesNeeded}
+                                {finalSimulation.isRequiredOnly ? '+' + finalSimulation.attendedClasses : finalSimulation.extraClassesNeeded}
                             </p>
                         </div>
                         <div className="text-center">

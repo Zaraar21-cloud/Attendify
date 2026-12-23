@@ -1,147 +1,47 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState } from "react";
 import { useAttendify } from "@/lib/context";
-import { calcPercentage } from "@/lib/engine";
+import TargetCalculator from "./TargetCalculator";
+import "./planner.css";
 
 export default function AttendanceInput() {
-  const { state, setAttendanceRatio } = useAttendify();
-  const { attendance } = state;
-
-  const [attended, setAttended] = useState("");
-  const [total, setTotal] = useState("");
-
-  const [prevLoaded, setPrevLoaded] = useState(false);
-  const [showSaved, setShowSaved] = useState(false);
-
-  const parsedAttended = parseInt(attended, 10);
-  const parsedTotal = parseInt(total, 10);
-  const hasUnsavedChanges = 
-    (!isNaN(parsedAttended) && parsedAttended !== attendance.attendedCount) ||
-    (!isNaN(parsedTotal) && parsedTotal !== attendance.totalCount);
-
-  // Sync local inputs once context hydrates from localStorage
-  if (state.isLoaded && !prevLoaded) {
-    setPrevLoaded(true);
-    if (attendance.attendedCount > 0 || attendance.totalCount > 0) {
-      setAttended(String(attendance.attendedCount));
-      setTotal(String(attendance.totalCount));
-    }
-  }
-
-
-  // Compute live preview
-  const livePercentage = useMemo(() => {
-    const a = parseInt(attended, 10);
-    const t = parseInt(total, 10);
-    if (!isNaN(a) && !isNaN(t) && t > 0) return calcPercentage(a, t);
-    return null;
-  }, [attended, total]);
-
-  const handleApply = useCallback(() => {
-    let a = parseInt(attended, 10);
-    const t = parseInt(total, 10);
-    if (!isNaN(a) && !isNaN(t) && t > 0 && a >= 0) {
-      if (a > t) {
-        a = t;
-        setAttended(String(t));
-      }
-      setAttendanceRatio(a, t);
-      setShowSaved(true);
-      setTimeout(() => setShowSaved(false), 2000);
-    }
-  }, [attended, total, setAttendanceRatio]);
-
-  const percentColor = livePercentage !== null
-    ? livePercentage >= 75 ? "text-card-green" : "text-card-coral"
-    : "text-brutal-black/40";
-
+  const { state: { attendance, storageBlocked }, setAttendanceRatio, setTarget } = useAttendify();
+  const [attended, setAttended] = useState(attendance.totalCount ? String(attendance.attendedCount) : "");
+  const [total, setTotal] = useState(attendance.totalCount ? String(attendance.totalCount) : "");
+  const [goal, setGoal] = useState(String(attendance.targetPercentage));
+  const a = Number(attended), t = Number(total), g = Number(goal);
+  const validCounts = /^\d+$/.test(attended) && /^\d+$/.test(total) && [a,t].every(Number.isSafeInteger)
+    && a >= 0 && t > 0 && t <= 1_000_000 && a <= t;
+  const validGoal = g >= 1 && g <= 100 && /^\d+(\.\d{1,2})?$/.test(goal);
+  const valid = validCounts && validGoal;
+  const changed = a !== attendance.attendedCount || t !== attendance.totalCount || g !== attendance.targetPercentage;
   return (
-    <section id="attendance-input" className="w-full">
-      <h2 className="font-heading text-xl font-extrabold text-brutal-black mb-4 flex items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-md border-[3px] border-brutal-black bg-card-green text-white text-sm font-mono shadow-brutal-sm">
-          3
-        </span>
-        Current Attendance
-      </h2>
-
-      <div className="rounded-lg border-[3px] border-brutal-black bg-white shadow-brutal p-5">
-        {/* Input Fields */}
-        <div className="flex items-end gap-3">
-          <div className="flex-1">
-            <label className="block font-mono text-xs font-bold text-brutal-black mb-1.5">
-              Classes Attended
-            </label>
-            <input
-              type="number"
-              min={0}
-              value={attended}
-              onChange={(e) => setAttended(e.target.value)}
-              placeholder="45"
-              className="w-full rounded-md border-[3px] border-brutal-black px-3 py-2.5 font-mono text-lg font-bold
-                           focus:outline-none focus:ring-2 focus:ring-accent-yellow focus:border-accent-yellow
-                           transition-all"
-            />
+    <section className="planner">
+      <div className="planner-title">
+        <h2>Plan your classes</h2>
+        <button type="button" onClick={() => { setAttended("48"); setTotal("60"); setGoal("75"); }}>Try an example</button>
+      </div>
+      <div className="planner-sheet">
+        <form onSubmit={e => {
+          e.preventDefault();
+          if (!valid) return;
+          setAttendanceRatio(a,t);
+          setTarget(g);
+        }}>
+          <h3>Your attendance</h3>
+          <div className="counts">
+            <label>Attended<input inputMode="numeric" value={attended} placeholder="48" onChange={e => setAttended(e.target.value)} /></label>
+            <label>Total classes<input inputMode="numeric" value={total} placeholder="60" onChange={e => setTotal(e.target.value)} /></label>
           </div>
-          <div className="flex h-12 items-center justify-center">
-            <span className="font-heading text-2xl font-extrabold text-brutal-black/30">/</span>
-          </div>
-          <div className="flex-1">
-            <label className="block font-mono text-xs font-bold text-brutal-black mb-1.5">
-              Total Conducted
-            </label>
-            <input
-              type="number"
-              min={1}
-              value={total}
-              onChange={(e) => setTotal(e.target.value)}
-              onBlur={() => {
-                const a = parseInt(attended, 10);
-                const t = parseInt(total, 10);
-                if (!isNaN(a) && !isNaN(t) && a > t) {
-                  setAttended(total);
-                }
-              }}
-              placeholder="60"
-              className="w-full rounded-md border-[3px] border-brutal-black px-3 py-2.5 font-mono text-lg font-bold
-                           focus:outline-none focus:ring-2 focus:ring-accent-yellow focus:border-accent-yellow
-                           transition-all"
-            />
-          </div>
-        </div>
-
-        {/* Live Preview + Apply */}
-        <div className="flex items-center justify-between mt-5 pt-4 border-t-[2px] border-brutal-black/10">
-          <div>
-            <p className="font-mono text-xs text-brutal-black/50">Live Preview</p>
-            <p className={`font-heading text-3xl font-extrabold ${percentColor}`}>
-              {livePercentage !== null ? `${livePercentage.toFixed(1)}%` : "—"}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            {showSaved ? (
-              <span className="font-mono text-xs font-bold text-card-green bg-card-green/10 px-2 py-1 rounded-md border-[2px] border-card-green">
-                Saved!
-              </span>
-            ) : hasUnsavedChanges ? (
-              <span className="font-mono text-xs font-bold text-orange-500 bg-orange-100 px-2 py-1 rounded-md border-[2px] border-orange-500">
-                Unsaved changes
-              </span>
-            ) : null}
-            <button
-              onClick={handleApply}
-              disabled={livePercentage === null}
-              className="rounded-md border-[3px] border-brutal-black bg-accent-yellow px-6 py-2.5
-                         font-mono text-sm font-bold text-brutal-black shadow-brutal
-                         hover:shadow-none hover:translate-x-[4px] hover:translate-y-[4px]
-                         active:shadow-brutal-active
-                         disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-brutal disabled:hover:translate-x-0 disabled:hover:translate-y-0
-                         transition-all"
-            >
-              Save
-            </button>
-          </div>
-        </div>
+          {!!attended && !!total && !validCounts && <p role="alert">Use whole numbers. Total classes must be at least one and cover all attended classes.</p>}
+          <label>Target (%)<input type="number" step="0.01" min="1" max="100" value={goal} onChange={e => setGoal(e.target.value)}/></label>
+          <div className="presets">{[65,75,80,85].map(p => <button type="button" key={p} aria-pressed={p === g} onClick={() => setGoal(String(p))}>{p}%</button>)}</div>
+          {!validGoal && <p role="alert">Enter 1 to 100 with up to two decimal places.</p>}
+          {storageBlocked && <p role="status">Browser storage is unavailable. Changes last until you reload.</p>}
+          <button className="save-counts" disabled={!valid || !changed}>{valid && !changed ? (storageBlocked ? "Applied for this session" : "Saved on this device") : "Save attendance"}</button>
+        </form>
+        <TargetCalculator attended={a} total={t} goal={g} valid={valid}/>
       </div>
     </section>
   );

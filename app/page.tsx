@@ -10,7 +10,6 @@ import Header from "@/components/Header";
 import ImageUpload from "@/components/ImageUpload";
 import TimetableGrid from "@/components/TimetableGrid";
 import AttendanceInput from "@/components/AttendanceInput";
-import TargetCalculator from "@/components/TargetCalculator";
 import WhatIfSimulator from "@/components/WhatIfSimulator";
 import Taskbar, { TabType } from "@/components/Taskbar";
 import CatchUpPopup from "@/components/CatchUpPopup";
@@ -23,7 +22,7 @@ function hasTimetableSlots(timetable: Timetable): boolean {
 function AttendifyApp() {
   const { state, setTimetable, setAttendanceRatio, setLastLogin } = useAttendify();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabType>("timetable");
+  const [activeTab, setActiveTab] = useState<TabType>("attendance");
 
   // Catch-up popup state
   const [catchUpDays, setCatchUpDays] = useState<CatchUpDay[] | null>(null);
@@ -37,23 +36,18 @@ function AttendifyApp() {
 
     const timetableExists = hasTimetableSlots(state.timetable);
 
-    // If timetable is loaded, redirect to attendance tab
-    if (timetableExists) {
-      setActiveTab("attendance");
-    }
-
     // If we have a lastLogin, compute the class gap
     if (timetableExists && state.lastLogin) {
       const lastLoginDate = new Date(state.lastLogin);
       const now = new Date();
 
       // Fetch holidays from Supabase, then compute gap
-      supabase
-        .from("holidays")
-        .select("date")
-        .then(({ data, error }) => {
-          const holidays: string[] =
-            !error && data ? data.map((h: { date: string }) => h.date) : [];
+      const getHolidays = async () => {
+        if (!supabase) return [];
+        const { data } = await supabase.from("holidays").select("date");
+        return (data ?? []).map((h: { date: string }) => h.date);
+      };
+      getHolidays().then((holidays) => {
 
           const gap = computeClassGap(lastLoginDate, now, state.timetable, holidays);
 
@@ -146,18 +140,8 @@ function AttendifyApp() {
             </div>
           )}
 
-          {activeTab === "attendance" && (
-            <div className="flex flex-col gap-10 animate-fade">
-              {/* Attendance Input */}
-              <div>
-                <AttendanceInput />
-              </div>
-
-              {/* Target Calculator */}
-              <div style={{ animationDelay: "0.05s" }}>
-                <TargetCalculator />
-              </div>
-            </div>
+          {activeTab === "attendance" && state.isLoaded && (
+            <AttendanceInput key={state.attendance.attendedCount + "/" + state.attendance.totalCount} />
           )}
 
           {activeTab === "simulator" && (
@@ -167,13 +151,7 @@ function AttendifyApp() {
             </div>
           )}
 
-          {/* Footer */}
-          <footer className="border-t-[3px] border-brutal-black/10 pt-6 pb-8 text-center mt-8">
-            <p className="font-mono text-xs text-brutal-black/40">
-              Attendify © 2026 · A Fun Project by Sreenidhi Ascend ·{" "}
-              <span className="font-bold text-red-500">We DO NOT encourage you to bunk your classes!!!</span>{" "}
-            </p>
-          </footer>
+
         </div>
       </main>
 
@@ -198,4 +176,3 @@ export default function Home() {
     </AttendifyProvider>
   );
 }
-

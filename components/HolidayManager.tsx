@@ -15,28 +15,27 @@ export default function HolidayManager() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchHolidays();
-  }, []);
+  const [revision, refresh] = useState(0);
 
-  const fetchHolidays = async () => {
-    const { data, error } = await supabase
-      .from("holidays")
-      .select("*")
-      .order("date", { ascending: true });
-    
-    if (error) {
-      console.error("Error fetching holidays:", error);
-      setError("Failed to fetch holidays.");
-    } else {
-      setHolidays(data as Holiday[]);
-      setError(null);
-    }
-  };
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase.from("holidays").select("*").order("date", { ascending: true })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setError("Failed to fetch holidays.");
+        } else {
+          setHolidays(data as Holiday[]);
+          setError(null);
+        }
+      });
+    return () => { active = false; };
+  }, [revision]);
 
   const addHoliday = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newDate || !newName) return;
+    if (!supabase || !newDate || !newName) return;
 
     setIsSubmitting(true);
     setError(null);
@@ -53,11 +52,12 @@ export default function HolidayManager() {
     } else {
       setNewDate("");
       setNewName("");
-      fetchHolidays();
+      refresh(value => value + 1);
     }
   };
 
   const removeHoliday = async (date: string) => {
+    if (!supabase) return;
     const { error } = await supabase
       .from("holidays")
       .delete()
@@ -67,9 +67,11 @@ export default function HolidayManager() {
       console.error("Error deleting holiday:", error);
       setError(error.message);
     } else {
-      fetchHolidays();
+      refresh(value => value + 1);
     }
   };
+
+  if (!supabase) return <p>Connect Supabase to manage campus holidays.</p>;
 
   return (
     <div className="rounded-md border-[3px] border-brutal-black bg-white p-6 shadow-brutal">

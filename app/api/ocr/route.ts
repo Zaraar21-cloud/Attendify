@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { exec } from "child_process";
+import { randomUUID } from "node:crypto";
 import fs from "fs";
 import path from "path";
 import os from "os";
@@ -28,10 +29,14 @@ async function getPythonCommand(): Promise<string> {
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
-    const file = formData.get("image") as File | null;
+    const file = formData.get("image");
 
-    if (!file) {
+    if (!file || typeof file === "string" || !file.size) {
       return NextResponse.json({ error: "No image provided." }, { status: 400 });
+    }
+
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      return NextResponse.json({ error: "Use a PNG, JPEG or WebP image." }, { status: 415 });
     }
 
     // Convert the File object to a Buffer
@@ -39,7 +44,7 @@ export async function POST(req: NextRequest) {
     
     // Save buffer to a temporary file
     const tempDir = os.tmpdir();
-    const tempFilePath = path.join(tempDir, `ocr_upload_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.\-_]/g, '')}`);
+    const tempFilePath = path.join(tempDir, "ocr_upload_" + randomUUID());
     fs.writeFileSync(tempFilePath, buffer);
 
     // Resolve python script path
@@ -48,7 +53,7 @@ export async function POST(req: NextRequest) {
     // Detect python command
     const pythonCmd = await getPythonCommand();
 
-    // Execute python script with a 45-second timeout
+    // Execute python script with a 115-second timeout
     return new Promise<NextResponse>((resolve) => {
       exec(
         `${pythonCmd} "${pythonScriptPath}" "${tempFilePath}" --json`,
@@ -74,7 +79,7 @@ export async function POST(req: NextRequest) {
             if (stderr) console.error("Stderr:", stderr);
             
             // Provide more specific error messages
-            const isTimeout = error.killed || (error as any).signal === "SIGTERM";
+            const isTimeout = error.killed || error.signal === "SIGTERM";
             const errorMsg = isTimeout 
               ? "OCR processing timed out. Try a smaller or clearer image."
               : "Failed to process image with OCR.";
@@ -112,7 +117,7 @@ export async function POST(req: NextRequest) {
             } else {
               resolve(NextResponse.json({ data }, { status: 200 }));
             }
-          } catch (parseError) {
+          } catch {
             console.error("Failed to parse Python output.");
             console.error("Stdout:", stdout);
             if (stderr) console.error("Stderr:", stderr);

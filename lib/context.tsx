@@ -23,6 +23,7 @@ interface AttendifyState {
   timetable: Timetable;
   attendance: AttendanceStats;
   lastLogin: string | null; // ISO timestamp of last visit
+  storageBlocked?: boolean;
   isLoaded: boolean; // hydration flag
 }
 
@@ -41,6 +42,7 @@ const DEFAULT_STATE: AttendifyState = {
 // ─── Actions ─────────────────────────────────────────────────────────────────
 
 type Action =
+  | { type: "STORAGE_STATUS"; blocked: boolean }
   | { type: "HYDRATE"; payload: Partial<AttendifyState> }
   | { type: "SET_TIMETABLE"; payload: Timetable }
   | { type: "ADD_SLOT"; day: Weekday; slot: TimeSlot }
@@ -53,6 +55,8 @@ type Action =
 
 function reducer(state: AttendifyState, action: Action): AttendifyState {
   switch (action.type) {
+    case "STORAGE_STATUS":
+      return { ...state, storageBlocked: action.blocked };
     case "HYDRATE":
       return { ...state, ...action.payload, isLoaded: true };
 
@@ -173,8 +177,9 @@ function saveToStorage(state: AttendifyState) {
     if (state.lastLogin) {
       localStorage.setItem(LAST_LOGIN_KEY, state.lastLogin);
     }
+    return true;
   } catch {
-    // Storage full or unavailable
+    return false;
   }
 }
 
@@ -192,7 +197,10 @@ export function AttendifyProvider({ children }: { children: React.ReactNode }) {
   // Persist on every state change (after hydration)
   useEffect(() => {
     if (state.isLoaded) {
-      saveToStorage(state);
+      const blocked = !saveToStorage(state);
+      if (blocked !== Boolean(state.storageBlocked)) {
+        dispatch({ type: "STORAGE_STATUS", blocked });
+      }
     }
   }, [state]);
 

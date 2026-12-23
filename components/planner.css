@@ -1,0 +1,39 @@
+
+.planner { color:#161912; max-width:1000px; width:100%; margin:auto }
+.planner-title,.range-notes { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap }
+.planner-title { margin:0 0 24px }
+.planner-title h2 { font-size:clamp(32px,5vw,54px); font-weight:800; line-height:1.04; letter-spacing:-.055em }
+.planner button { font-weight:700; cursor:pointer; min-height:42px }
+.planner button:disabled {cursor:default; opacity:.65}
+.planner button:focus-visible,.planner input:focus-visible {outline:3px solid #1855c6;outline-offset:3px}
+.planner-title button,.range-notes button { text-decoration:underline; text-underline-offset:4px }
+.planner-sheet { display:grid; grid-template-columns: 5fr 6fr; border:3px solid; background:white; box-shadow:6px 6px #181a13; border-radius:16px; overflow:hidden }
+.planner form,.projection { padding:clamp(18px,3.5vw,42px); min-width:0; display:flex; flex-direction:column; gap:18px }
+.planner h3 { font-size:22px; font-weight:750; letter-spacing:-.025em }
+.planner label { display:block; font-size:15px; font-weight:650 }
+.counts,.presets {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.planner form input { background:#faf9f3; border:2px solid; border-radius:8px; display:block; margin-top:6px; width:100%; padding:9px 12px; font: bold 23px var(--font-mono) }
+.planner [role=alert] {color:#a22c22;font-weight:600}
+.presets {grid-template-columns:repeat(4,1fr);gap:6px}
+.presets button {border:2px solid; border-radius:7px}
+.presets [aria-pressed=true] {background:#ffcd19}
+.save-counts {margin-top:auto; background:#151714; color:white; padding:14px; border-radius:8px }
+.projection {background:#ffcd19;border-left:3px solid}
+.projection strong {display:block;font-size:clamp(54px,7vw,88px);font-weight:800;letter-spacing:-.065em;line-height:1}
+.ruler {margin:25px 0 20px;height:19px;position:relative;background:#fff8de;border:2px solid;border-radius:5px}
+.ruler span {display:block;height:100%;background:#15624a}
+.ruler i {width:3px;height:33px;background:#191919;position:absolute;top:-9px}
+.projection p {font-weight:600; font-size:18px;line-height:1.4}
+.projection label {border-top:1px solid #2226;padding-top:16px;margin-top:auto;font-size:17px}
+.projection input {width:100%;display:block;accent-color:#161912;margin:10px 0 0;cursor:pointer;min-height:28px}
+.range-notes {margin-top:-16px;font-size:14px}
+@media (max-width:720px) {
+  .planner-sheet { grid-template-columns:1fr }
+  .projection { border:0; border-top:3px solid }
+  .planner-title { gap:2px 15px; margin-bottom:10px }
+  .planner-title h2 { font-size:clamp(26px,7vw,32px) }
+  .planner-title button { font-size:14px }
+  .planner form,.projection { gap:13px }
+  .planner form input { font-size:18px }
+  .planner label { font-size:14px }
+}

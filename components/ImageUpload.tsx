@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Timetable } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
 import { useAttendify } from "@/lib/context";
 
@@ -24,8 +25,8 @@ const getAvailableSections = (year: string, branch: string): string[] => {
 };
 
 interface ImageUploadProps {
-  onImageParsed: (data: any) => void;
-  onTimetableFetched?: (timetable: any) => void;
+  onImageParsed: (data: string[][]) => void;
+  onTimetableFetched?: (timetable: Timetable) => void;
   isProcessing: boolean;
   setIsProcessing: (v: boolean) => void;
   allowSave?: boolean;
@@ -43,62 +44,38 @@ export default function ImageUpload({
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [showUpload, setShowUpload] = useState(true);
-
   const { state } = useAttendify();
-
-  const hasInitialLoaded = useRef(false);
-  useEffect(() => {
-    if (!hasInitialLoaded.current && state.timetable && Object.keys(state.timetable).length > 0) {
-      setShowUpload(false);
-      hasInitialLoaded.current = true;
-    }
-  }, [state.timetable]);
+  const [showUpload, setShowUpload] = useState(() =>
+    Object.values(state.timetable).every(slots => slots.length === 0)
+  );
   const [isSaving, setIsSaving] = useState(false);
-
-  // Dropdown states
-  const [year, setYear] = useState<string>("1st");
-  const [branch, setBranch] = useState<string>("CSE");
-  const [section, setSection] = useState<string>("A");
   const [isFetching, setIsFetching] = useState(false);
   const [showCollegeNotice, setShowCollegeNotice] = useState(false);
-  const [isRestored, setIsRestored] = useState(false);
 
-  const availableSections = useMemo(() => getAvailableSections(year, branch), [year, branch]);
-
-  // Ensure section is valid for the current year/branch
-  useEffect(() => {
-    if (isRestored && !availableSections.includes(section)) {
-      setSection(availableSections[0]);
+  // This tab mounts after hydration. Read all three preferences together.
+  const [initial] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("attendify-dropdowns") || "{}") ?? {};
+    } catch {
+      return {};
     }
-  }, [availableSections, section, isRestored]);
+  });
+  const [year, setYear] = useState<string>(initial.year || "1st");
+  const [branch, setBranch] = useState<string>(initial.branch || "CSE");
+  const [choice, setSection] = useState<string>(initial.section || "A");
+  const availableSections = useMemo(() => getAvailableSections(year, branch), [year, branch]);
+  const section = availableSections.includes(choice) ? choice : availableSections[0];
 
-  // Load from localStorage on mount
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("attendify-dropdowns");
-      if (saved) {
-        const { year, branch, section } = JSON.parse(saved);
-        if (year) setYear(year);
-        if (branch) setBranch(branch);
-        if (section) setSection(section);
-      }
-    } catch (e) {
-      console.error("Failed to load dropdown selections", e);
+      localStorage.setItem("attendify-dropdowns", JSON.stringify({ year, branch, section }));
+    } catch {
+      // These preferences are optional when browser storage is blocked.
     }
-    setIsRestored(true);
-  }, []);
-
-  // Save to localStorage on change
-  useEffect(() => {
-    if (!isRestored) return;
-    localStorage.setItem(
-      "attendify-dropdowns",
-      JSON.stringify({ year, branch, section })
-    );
-  }, [year, branch, section, isRestored]);
+  }, [year, branch, section]);
 
   const handleFetchTimetable = async () => {
+    if (!supabase) return;
     setIsFetching(true);
     setError(null);
     setSuccessMsg(null);
@@ -135,6 +112,7 @@ export default function ImageUpload({
   };
 
   const handleSaveTimetable = async () => {
+    if (!supabase) return;
     setIsSaving(true);
     setError(null);
     setSuccessMsg(null);
@@ -192,9 +170,6 @@ export default function ImageUpload({
         }
 
         const jsonResponse = await response.json();
-        // Since we changed OCR to return JSON data (2D string array), we pass the structured data.
-        // We will need to update onImageParsed in the parent component to expect any type temporarily or change its signature.
-        // For now, let's pass the jsonResponse.data (which is string[][]).
         onImageParsed(jsonResponse.data);
       } catch (err) {
         console.error("OCR failed:", err);
@@ -256,7 +231,7 @@ export default function ImageUpload({
         Load Timetable
       </h2>
 
-      {/* Fetch Section */}
+      {supabase && (
       <div className="mb-6 rounded-lg border-[3px] border-brutal-black bg-cream p-5 shadow-brutal">
         <div className="mb-4">
           <p className="font-mono text-sm font-bold text-brutal-black mb-3">
@@ -280,7 +255,7 @@ export default function ImageUpload({
           </div>
           {showCollegeNotice && (
             <p className="text-xs text-brutal-black/70 mt-2 font-mono font-bold">
-              We're working on adding more colleges later.
+              Only Sreenidhi timetables are available here.
             </p>
           )}
         </div>
@@ -333,8 +308,9 @@ export default function ImageUpload({
         >
           {isFetching ? "Fetching..." : "Fetch Timetable"}
         </button>
-      </div>
+      </div>)}
 
+      <p className="mb-4 text-sm">Photos go to the server for text recognition. Crop out personal details first.</p>
       {error && (
         <div className="mb-6 rounded-md border-[3px] border-card-coral bg-card-coral/10 px-4 py-2 font-mono text-sm font-medium text-card-coral">
           {error}
@@ -353,7 +329,7 @@ export default function ImageUpload({
       >
         <div className="h-[2px] flex-1 bg-brutal-black/10 transition-colors group-hover:bg-brutal-black/30"></div>
         <span className="font-mono text-xs font-bold text-brutal-black/40 flex items-center gap-1 group-hover:text-brutal-black transition-colors">
-          OR UPLOAD IMAGE
+          Upload a timetable photo
           <svg
             className={`w-4 h-4 transition-transform duration-300 ${showUpload ? "rotate-180" : ""}`}
             fill="none"
@@ -403,6 +379,8 @@ export default function ImageUpload({
 
         {preview ? (
           <div className="flex flex-col items-center gap-4 p-6">
+            {/* A local FileReader data URL needs no image optimizer. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={preview}
               alt="Uploaded timetable preview"
@@ -452,7 +430,7 @@ export default function ImageUpload({
       </div>
 
       {/* Save Button for parsed timetable */}
-      {allowSave && preview && !isProcessing && (
+      {supabase && allowSave && preview && !isProcessing && (
         <div className="mt-4 flex justify-end">
           <button
             onClick={handleSaveTimetable}

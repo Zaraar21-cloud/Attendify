@@ -57,7 +57,8 @@ export default function Taskbar({ activeTab, setActiveTab }: TaskbarProps) {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              aria-pressed={isActive}
+              onClick={() => { setActiveTab(tab.id); window.scrollTo(0, 0); }}
               className={`
                 flex-1 flex flex-col items-center justify-center gap-0.5 py-2 px-1
                 border-[3px] border-brutal-black rounded-lg transition-all duration-200

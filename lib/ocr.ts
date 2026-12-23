@@ -232,7 +232,7 @@ export function parseStructuredOcr(data: string[][]): Timetable {
     }
     
     // First, try to detect the day explicitly
-    let detectedDay = detectDay(rowStr);
+    const detectedDay = detectDay(rowStr);
     let dayToAssign: Weekday | null = null;
     
     // Extract slots (subject codes and labs) from the row

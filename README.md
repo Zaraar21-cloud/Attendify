@@ -1,101 +1,36 @@
-# Attendify: Class Attendance Calculator & Timetable Ingestion
+# Attendify
 
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+If you’ve attended 48 of 60 classes, how many can you miss and still keep 75%? Four. Attendify works that out for your own numbers, then lets you try a different week.
 
-> A simple web-application that helps students in maintaining their attendance with threshold calculation, and interactive "What-If" skip/attend simulation designed with a high-contrast Neubrutalism UI.
+![Attendify showing 77.42% after two planned absences on desktop and mobile](docs/preview.webp)
 
----
+[Desktop](docs/desktop.webp) · [Mobile](docs/mobile.webp)
 
-## Key Features
+## Try the planner
 
-- **OCR Timetable Ingestion**: Upload a photo or screenshot of your weekly timetable. Automated parsing identifies daily time slots, labs, and subject sessions via client-side Tesseract.js OCR.
-- **Interactive Neubrutalist Grid**: Custom schedule editor allowing students to view, add, remove, or adjust weekly class slots with bold, high-contrast UI feedback.
-- **Target Attendance Calculator**: Input current attendance (by ratio like `45/60` or percentage `75%`) and set your target goal to determine exact class attendance or safe skip allowances.
-- **What-If Simulation Engine**: Test future attendance scenarios by toggling planned attendance across upcoming days and classes.
-- **Privacy First**: 100% client-side execution. Timetable processing and attendance calculations run locally in the browser with no external backend storage.
+1. Choose **Try an example** or enter your attended classes, total classes and target.
+2. Move the slider to preview up to 20 absences. Two missed classes bring the example to 48 out of 62, or **77.42%**. Reset the slider to return to the current figure.
+3. **Save attendance** stores the original counts and target in this browser. The preview never changes those counts.
+4. In **Timetable**, load the demo or enter your own classes. Open **Simulator** to try individual days and see how long it might take to reach your target.
 
----
+The planner uses whole classes and checks the target before rounding the displayed percentage. Attending one more class takes 3 out of 4 to exactly 80%.
 
-## Tech Stack
+## Run locally
 
-- **Framework**: [Next.js 16](https://nextjs.org/) (App Router, Turbopack)
-- **UI & Components**: [React 19](https://react.dev/)
-- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) (Custom Neubrutalism Design Tokens)
-- **OCR Engine**: [Tesseract.js](https://github.com/naptha/tesseract.js)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
+Use Node.js 22.18 or newer and npm. The planner, timetable editor and demo work without a database.
 
----
+~~~sh
+npm ci
+npm run dev
+~~~
 
-## Project Structure
+Open [localhost:3000](http://localhost:3000). Run `node --test planner.test.mjs` to compare the calculator with a class-by-class count across 15,120 cases. Use `npm run lint` for code checks and `npm run build -- --webpack` for a production build.
 
-```text
-Attendify/
-├── app/                  # Next.js App Router pages and global layouts
-│   ├── globals.css       # Neubrutalism design system tokens & styles
-│   ├── layout.tsx        # Root layout with context providers
-│   └── page.tsx          # Main application dashboard
-├── components/           # Modular React components
-│   ├── AttendanceInput.tsx   # Baseline attendance entry component
-│   ├── Header.tsx            # Header & branding banner
-│   ├── ImageUpload.tsx       # Drag-and-drop OCR upload component
-│   ├── SlotEditModal.tsx     # Timetable slot editor modal
-│   ├── TargetCalculator.tsx  # Threshold and recovery calculator
-│   ├── TimetableGrid.tsx     # Neubrutalist weekly schedule grid
-│   └── WhatIfSimulator.tsx   # Interactive attendance simulation matrix
-├── lib/                  # Application logic and utility engines
-│   ├── context.tsx       # Global timetable & attendance React Context
-│   ├── engine.ts         # Attendance math & projection algorithms
-│   ├── ocr.ts            # Tesseract OCR & timetable parsing heuristics
-│   └── types.ts          # TypeScript type definitions & data models
-├── public/               # Static web assets
-└── package.json          # Project dependencies & scripts
-```
+## Optional services
 
----
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js `18.x` or higher
-- npm, yarn, or pnpm
-
-### Installation
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/Zaraar21-cloud/Attendify.git
-   cd Attendify
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-3. **Run the development server**:
-   ```bash
-   npm run dev
-   ```
-
-4. **Open in browser**:
-   Navigate to [http://localhost:3000](http://localhost:3000) to access the application.
-
----
-
-## Available Scripts
-
-- `npm run dev` — Starts the Next.js development server with Turbopack.
-- `npm run build` — Builds the application for production.
-- `npm run start` — Starts the production server.
-- `npm run lint` — Runs ESLint code quality checks.
-
----
+- **Photo import** sends a PNG, JPEG or WebP file to `/api/ocr`. Crop out personal details first. The server runs [better_ocr.py](better_ocr.py) and removes the temporary image after processing. Install Python with `python -m pip install easyocr opencv-python-headless numpy` in the environment used by Next.js. EasyOCR may download model weights on first use. Review the parsed timetable before relying on it.
+- **Shared timetables and holidays** use Supabase. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` for a project with `class_timetables` and `holidays` tables. Restrict writes with database policies.
 
 ## License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+A Sreenidhi Ascend project. [MIT](LICENSE)
